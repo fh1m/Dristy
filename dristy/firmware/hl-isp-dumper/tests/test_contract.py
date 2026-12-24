@@ -56,7 +56,8 @@ class ContractTests(unittest.TestCase):
             self.assertFalse(0 < raw_size <= maximum_raw)
 
     def test_release_binary_contract(self) -> None:
-        binary = ROOT / "isp_prog_dristy.bin"
+        # The copy the uploader really sends lives with the K210 firmware.
+        binary = ROOT.parent / "k210" / "isp_stub" / "isp_prog_dristy.bin"
         self.assertTrue(binary.is_file())
         self.assertLessEqual(binary.stat().st_size, 64 * 1024)
         self.assertEqual(binary.stat().st_size, 17_856)
@@ -77,7 +78,8 @@ class ContractTests(unittest.TestCase):
         self.assertIn("reboot_soc", main)
         self.assertIn("sysctl->soft_reset.soft_reset = 1U", main)
         self.assertIn("sysctl->soft_reset.soft_reset = 0U", main)
-        self.assertLess(main.index("slip_send(&response"), main.index("if(reboot)"))
+        # Answer first, then reboot. The header and payload now leave as one frame.
+        self.assertLess(main.index("slip_send(tx_buffer"), main.index("if(reboot)"))
         self.assertIn("msleep(10U)", main)
         for state in ("WAITING FOR HOST", "INITIALIZING FLASH", "ERASING", "FLASHING", "FINALIZING", "DONE", "ERROR"):
             self.assertIn(state, ui)
